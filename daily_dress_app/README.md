@@ -8,6 +8,7 @@ This simple command-line application helps you document your daily outfits.
 - Add a description of your outfit.
 - Include additional notes (e.g., occasion, weather).
 - View all recorded outfits.
+- Get a random outfit suggestion based on your past entries.
 
 ## How to Run
 

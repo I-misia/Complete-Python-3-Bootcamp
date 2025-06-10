@@ -1,6 +1,7 @@
 import json
 import datetime
 import os
+import random # New import
 
 DATA_FILE = "daily_dress_app/dress_log.json"
 
@@ -54,19 +55,35 @@ def view_entries():
         print(f"Description: {entry['description']}")
         print(f"Notes: {entry['notes']}")
 
+def suggest_outfit():
+    print("\nSuggest an Outfit")
+    entries = load_data()
+    if not entries:
+        print("No outfits logged yet to make a suggestion.")
+        return
+
+    suggestion = random.choice(entries)
+    print("\n--- Your Outfit Suggestion ---")
+    print(f"Date Originally Worn: {suggestion['date']}")
+    print(f"Description: {suggestion['description']}")
+    print(f"Notes: {suggestion['notes']}")
+
 def main():
     while True:
         print("\nDaily Dress Logger")
         print("1. Record Today's Dress")
         print("2. View Recorded Outfits")
-        print("3. Exit")
+        print("3. Suggest an Outfit") # New option
+        print("4. Exit") # Adjusted number
         choice = input("Enter your choice: ")
 
         if choice == '1':
             record_dress()
         elif choice == '2':
             view_entries()
-        elif choice == '3':
+        elif choice == '3': # New choice
+            suggest_outfit()
+        elif choice == '4': # Adjusted choice
             print("Exiting. Goodbye!")
             break
         else:

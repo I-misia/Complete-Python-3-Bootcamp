@@ -90,5 +90,63 @@ class TestDressApp(unittest.TestCase):
             self.assertIn("Date: 2023-10-26", output)
             self.assertIn("Description: Outfit 2", output)
 
+    @patch('builtins.input', side_effect=['3', '4']) # Enter '3' then '4' to exit
+    # No longer mocking app.suggest_outfit directly here, will test its behavior separately
+    def test_main_suggest_outfit_call(self, mock_input):
+        with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+            # We also need to patch random.choice if suggest_outfit is called and there's data
+            # For this test, let's assume no data, so random.choice isn't called.
+            # Or, ensure data is present and mock random.choice.
+            # For simplicity here, we rely on other tests for suggest_outfit's detailed behavior.
+            # The main goal of *this* test is that main calls *something* for option '3'.
+            # To avoid errors if data exists, we can mock random.choice globally for this test.
+            with patch('random.choice', return_value={"date": "mock", "description": "mock", "notes": "mock"}):
+                 app.main()
+        # Check that the menu was displayed, suggest outfit output, and then exit message
+        self.assertIn("3. Suggest an Outfit", mock_stdout.getvalue())
+        self.assertIn("Suggest an Outfit", mock_stdout.getvalue()) # Check for the header of the suggest_outfit function
+        self.assertIn("Exiting. Goodbye!", mock_stdout.getvalue())
+
+
+    def test_suggest_outfit_no_entries(self):
+        with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+            app.suggest_outfit()
+        self.assertIn("No outfits logged yet to make a suggestion.", mock_stdout.getvalue())
+
+    @patch('random.choice')
+    def test_suggest_outfit_with_entries(self, mock_random_choice):
+        entry1 = {"date": "2023-01-01", "description": "Outfit A", "notes": "Note A"}
+        entry2 = {"date": "2023-01-02", "description": "Outfit B", "notes": "Note B"}
+        app.save_data([entry1, entry2])
+
+        # Configure random.choice to return the first entry
+        mock_random_choice.return_value = entry1
+
+        with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+            app.suggest_outfit()
+
+        output = mock_stdout.getvalue()
+        self.assertIn("--- Your Outfit Suggestion ---", output)
+        self.assertIn(f"Date Originally Worn: {entry1['date']}", output)
+        self.assertIn(f"Description: {entry1['description']}", output)
+        self.assertIn(f"Notes: {entry1['notes']}", output)
+        mock_random_choice.assert_called_once_with([entry1, entry2])
+
+
+    @patch('builtins.input', side_effect=['4']) # Select Exit
+    def test_main_exit_option(self, mock_input):
+        with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+            app.main()
+        self.assertIn("Exiting. Goodbye!", mock_stdout.getvalue())
+        # Verify that the loop terminated and didn't ask for input again
+        self.assertEqual(mock_input.call_count, 1)
+
+    @patch('builtins.input', side_effect=['5', '4']) # Invalid choice '5', then '4' to exit
+    def test_main_invalid_choice(self, mock_input):
+        with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+            app.main()
+        self.assertIn("Invalid choice. Please try again.", mock_stdout.getvalue())
+        self.assertIn("Exiting. Goodbye!", mock_stdout.getvalue()) # Ensure it eventually exits
+
 if __name__ == "__main__":
     unittest.main()
